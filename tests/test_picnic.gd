@@ -32,6 +32,7 @@ func _make_world() -> Node2D:
 	world.sad_duration = 0.05
 	world.puzzle_seed = _SEED
 	world.get_node("SharingMechanic").deal_step = _DEAL_STEP
+	world.get_node("LevelHud").heart_break_duration = 0.01
 	return world
 
 

@@ -93,6 +93,8 @@ const SIZES := {
 	"ui/icon_effects_off.svg": Vector2(128, 128),
 	"ui/icon_replay.svg": Vector2(128, 128),
 	"ui/icon_new_round.svg": Vector2(128, 128),
+	"ui/heart_full.svg": Vector2(64, 64),
+	"ui/heart_empty.svg": Vector2(64, 64),
 }
 
 

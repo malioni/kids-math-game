@@ -141,6 +141,17 @@ texture_normal = ExtResource("10_new_round")
 ignore_texture_size = true
 stretch_mode = 5
 
+[node name="WorldNewRoundButton" type="TextureButton" parent="PlayArea"]
+visible = false
+layout_mode = 0
+offset_left = 1080.0
+offset_top = 540.0
+offset_right = 1190.0
+offset_bottom = 650.0
+texture_normal = ExtResource("10_new_round")
+ignore_texture_size = true
+stretch_mode = 5
+
 [node name="Fox" type="AnimatedSprite2D" parent="PlayArea"]
 position = Vector2(250, 600)
 sprite_frames = ExtResource("fox_frames")

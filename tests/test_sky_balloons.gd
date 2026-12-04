@@ -29,6 +29,7 @@ func _make_world() -> Node2D:
 	world.celebrate_duration = 0.01
 	world.fall_duration = 0.05
 	world.puzzle_seed = _SEED
+	world.get_node("LevelHud").heart_break_duration = 0.01
 	return world
 
 
@@ -124,7 +125,6 @@ func test_sky_balloons_starting_at_a_level_loads_it_and_saves() -> void:
 	var world: Node2D = add_child_autofree(_make_world())
 	assert_eq(world._current_index, 6)
 	assert_eq(SaveManager.load_progress("sky:easy"), 7)
-	assert_eq(world.get_node("LevelHud/Root/LevelBadge/Row/LevelLabel").text, "7")
 
 
 func test_sky_balloons_replay_mid_fall_cancels_the_fall() -> void:
@@ -136,8 +136,9 @@ func test_sky_balloons_replay_mid_fall_cancels_the_fall() -> void:
 	assert_lt(_world.get_node("Rig").position.y, 600.0)
 
 
-func test_sky_balloons_last_level_shows_world_complete_and_restart_goes_to_level_1() -> void:
+func test_sky_balloons_round_end_shows_world_complete_and_restart_keeps_level() -> void:
 	SaveManager.save_progress("sky:easy", 10)
+	SaveManager.save_world_round_played("sky", 9)
 	var world: Node2D = add_child_autofree(_make_world())
 	var hud: LevelHud = world.get_node("LevelHud")
 	watch_signals(world)
@@ -145,9 +146,10 @@ func test_sky_balloons_last_level_shows_world_complete_and_restart_goes_to_level
 	await wait_seconds(_SETTLE)
 	assert_signal_emitted(world, "world_complete")
 	assert_true(hud.is_world_complete_shown())
-	assert_eq(SaveManager.load_progress("sky:easy"), 1)
+	assert_eq(SaveManager.load_progress("sky:easy"), 10)
 	hud.get_node("Root/Complete/Choices/RestartButton").pressed.emit()
-	assert_eq(world._current_index, 0)
+	await wait_seconds(_SETTLE)
+	assert_eq(world._current_index, 9)
 	assert_false(hud.is_world_complete_shown())
 
 

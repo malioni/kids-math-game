@@ -25,6 +25,11 @@ func _get_mechanic() -> Mechanic:
 	return _mechanic
 
 
+## No hearts: a mismatch isn't a failure.
+func _uses_hearts() -> bool:
+	return false
+
+
 func _setup_level(level: Dictionary) -> void:
 	var deck: Array[String] = MemoryPuzzleGenerator.generate(level, _rng)
 	_mechanic.setup(deck, float(level["preview_seconds"]))

@@ -121,8 +121,9 @@ func test_memory_clearing_board_fox_celebrates() -> void:
 	assert_eq(_world.get_node("Character").animation, &"celebrate")
 
 
-func test_memory_last_easy_level_shows_world_complete() -> void:
+func test_memory_last_win_of_round_shows_world_complete() -> void:
 	SaveFixture.start_at("memory", 9)
+	SaveManager.save_world_round_played("memory", 9)
 	_world.queue_free()
 	_world = _make_world()
 	add_child(_world)

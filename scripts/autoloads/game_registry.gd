@@ -1,3 +1,4 @@
+# gdlint: disable=max-public-methods
 extends Node
 
 ## Global registry for worlds and mechanics available in the game.
@@ -9,8 +10,10 @@ extends Node
 
 ## The main menu scene.
 const MENU_SCENE := "res://scenes/ui/main_menu.tscn"
+## Wins in one round of a world.
+const ROUND_LENGTH := 10
 ## Levels in one shuffle round, however many worlds there are.
-const SHUFFLE_ROUND_LENGTH := 10
+const SHUFFLE_ROUND_LENGTH := ROUND_LENGTH
 
 ## Every world in play order. "id" matches the world's level folder (data/levels/world_<id>/)
 ## and its save key; "icon" is shown on the world's card in the menu and on the level badge.
@@ -159,6 +162,29 @@ func shuffle_next_index(world_id: String) -> int:
 func shuffle_position() -> Vector2i:
 	var played: int = SaveManager.load_shuffle_round_played()
 	return Vector2i(mini(played + 1, SHUFFLE_ROUND_LENGTH), SHUFFLE_ROUND_LENGTH)
+
+
+## Returns where the given world's current round is (x, 1-based: the level being played) out of
+## ROUND_LENGTH (y), e.g. (3, 10).
+func world_round_position(world_id: String) -> Vector2i:
+	var played: int = SaveManager.load_world_round_played(world_id)
+	return Vector2i(mini(played + 1, ROUND_LENGTH), ROUND_LENGTH)
+
+
+## Returns true once the given world's current round has had ROUND_LENGTH wins.
+func is_world_round_finished(world_id: String) -> bool:
+	return SaveManager.load_world_round_played(world_id) >= ROUND_LENGTH
+
+
+## Returns true while the given world's round has been started but not finished.
+func is_world_round_unfinished(world_id: String) -> bool:
+	var played: int = SaveManager.load_world_round_played(world_id)
+	return played > 0 and played < ROUND_LENGTH
+
+
+## Starts a new round in the given world. Its level is kept.
+func start_new_world_round(world_id: String) -> void:
+	SaveManager.save_world_round_played(world_id, 0)
 
 
 ## Returns the worlds switched on for shuffle, in play order. If fewer than two are on (e.g. a

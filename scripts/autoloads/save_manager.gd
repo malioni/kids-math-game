@@ -1,3 +1,4 @@
+# gdlint: disable=max-public-methods
 extends Node
 
 ## Handles reading and writing local save data for level progress. The save is read once at launch
@@ -5,6 +6,7 @@ extends Node
 
 const _SECTION_PROGRESS := "progress"
 const _SECTION_META := "meta"
+const _SECTION_ROUNDS := "rounds"
 const _KEY_LAST_WORLD := "last_world"
 const _KEY_DIFFICULTY := "difficulty"
 const _KEY_PLAY_MODE := "play_mode"
@@ -129,6 +131,18 @@ func save_shuffle_round_played(played: int) -> void:
 ## saved value is invalid.
 func load_shuffle_round_played() -> int:
 	var value: Variant = _cfg.get_value(_SECTION_META, _KEY_SHUFFLE_ROUND_PLAYED, 0)
+	return value if value is int and value >= 0 else 0
+
+
+## Saves how many levels of the given world's current round (outside shuffle) have been won.
+func save_world_round_played(world: String, played: int) -> void:
+	_write(_SECTION_ROUNDS, world, played)
+
+
+## Returns how many levels of the given world's current round have been won: 0 if none is saved or
+## the saved value is invalid.
+func load_world_round_played(world: String) -> int:
+	var value: Variant = _cfg.get_value(_SECTION_ROUNDS, world, 0)
 	return value if value is int and value >= 0 else 0
 
 
