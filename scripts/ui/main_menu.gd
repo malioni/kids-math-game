@@ -9,7 +9,9 @@ extends Control
 ## The carousel opens on the Shuffle card while shuffling, otherwise on the last world played. With
 ## a world centred, the level wheel shows the current difficulty's levels and opens on that world's
 ## saved level; Play, or tapping the centred world or level card, opens the world at the centred
-## level and leaves shuffle. With the Shuffle card centred, the wheel gives way to the shuffle
+## level and leaves shuffle. While the centred world has an unfinished round, a new-round button
+## beside the wheel starts that world's round over (its level stays). With the Shuffle card
+## centred, the wheel gives way to the shuffle
 ## setup: a toggle per world (dimmed when off; at least two stay on) and, while a round is
 ## unfinished, a new-round button. Play then starts or continues a shuffle round. Tapping a side
 ## card only slides it to the centre.
@@ -32,6 +34,7 @@ const _TOGGLE_SIZE := Vector2(110, 110)
 @onready var _shuffle_setup: Control = $PlayArea/ShuffleSetup
 @onready var _world_toggles: HBoxContainer = $PlayArea/ShuffleSetup/WorldToggles
 @onready var _new_round_button: TextureButton = $PlayArea/ShuffleSetup/NewRoundButton
+@onready var _world_new_round_button: TextureButton = $PlayArea/WorldNewRoundButton
 @onready var _play_button: TextureButton = $PlayArea/PlayButton
 @onready var _easy_button: Button = $PlayArea/DifficultyRow/EasyButton
 @onready var _hard_button: Button = $PlayArea/DifficultyRow/HardButton
@@ -60,10 +63,17 @@ func _ready() -> void:
 	_music_button.pressed.connect(_on_music_pressed)
 	_effects_button.pressed.connect(_on_effects_pressed)
 	_new_round_button.pressed.connect(_on_new_round_pressed)
+	_world_new_round_button.pressed.connect(_on_world_new_round_pressed)
 	$PlayArea/Fox.play("idle")
 	AudioManager.play_music(AudioManager.MENU_MUSIC)
 	for button: BaseButton in [
-		_play_button, _easy_button, _hard_button, _music_button, _effects_button, _new_round_button
+		_play_button,
+		_easy_button,
+		_hard_button,
+		_music_button,
+		_effects_button,
+		_new_round_button,
+		_world_new_round_button,
 	]:
 		button.pressed.connect(_play_tap)
 	for carousel in [_carousel, _level_wheel]:
@@ -100,6 +110,11 @@ func get_world_toggles() -> Array[TextureButton]:
 ## Returns the shuffle setup's new-round button.
 func get_new_round_button() -> TextureButton:
 	return _new_round_button
+
+
+## Returns the new-round button shown beside the level wheel for a world with an unfinished round.
+func get_world_new_round_button() -> TextureButton:
+	return _world_new_round_button
 
 
 ## Returns the Play button, which opens the centred world at the centred level, or starts shuffle.
@@ -141,6 +156,9 @@ func _show_centred() -> void:
 	var on_shuffle: bool = id == SHUFFLE_ID
 	_level_wheel.visible = not on_shuffle
 	_shuffle_setup.visible = on_shuffle
+	_world_new_round_button.visible = (
+		not on_shuffle and GameRegistry.is_world_round_unfinished(id)
+	)
 	if on_shuffle:
 		_update_shuffle_setup()
 		return
@@ -182,6 +200,11 @@ func _on_toggle_pressed(world_id: String, toggle: TextureButton) -> void:
 func _on_new_round_pressed() -> void:
 	GameRegistry.start_new_shuffle_round()
 	GameRegistry.start_shuffle()
+
+
+func _on_world_new_round_pressed() -> void:
+	GameRegistry.start_new_world_round(_carousel.get_centred_id())
+	_show_centred()
 
 
 func _update_shuffle_setup() -> void:

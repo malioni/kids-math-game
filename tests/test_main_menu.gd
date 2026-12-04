@@ -416,3 +416,40 @@ func test_main_menu_shuffle_setup_buttons_meet_minimum_tap_size() -> void:
 	for toggle in menu.get_world_toggles():
 		_assert_tap_size(toggle)
 	_assert_tap_size(menu.get_new_round_button())
+
+
+func test_main_menu_world_new_round_button_hidden_without_unfinished_round() -> void:
+	SaveManager.save_last_world("forest")
+	var menu: MainMenu = _make_menu()
+	assert_false(menu.get_world_new_round_button().visible)
+
+
+func test_main_menu_world_new_round_button_shown_for_unfinished_round() -> void:
+	SaveManager.save_last_world("forest")
+	SaveManager.save_world_round_played("forest", 4)
+	var menu: MainMenu = _make_menu()
+	assert_true(menu.get_world_new_round_button().visible)
+	menu.get_carousel().scroll_to("sky", false)
+	menu._show_centred()
+	assert_false(menu.get_world_new_round_button().visible, "sky has no round going")
+
+
+func test_main_menu_world_new_round_button_hidden_on_shuffle_card() -> void:
+	SaveManager.save_world_round_played("forest", 4)
+	SaveManager.save_world_round_played("sky", 4)
+	GameRegistry.set_shuffle(true)
+	var menu: MainMenu = _make_menu()
+	assert_eq(menu.get_carousel().get_centred_id(), MainMenu.SHUFFLE_ID)
+	assert_false(menu.get_world_new_round_button().visible)
+
+
+func test_main_menu_world_new_round_button_resets_round_and_keeps_level() -> void:
+	SaveManager.save_last_world("forest")
+	SaveManager.save_world_round_played("forest", 4)
+	SaveManager.set_progress("forest:easy", 6)
+	var menu: MainMenu = _make_menu()
+	menu.get_world_new_round_button().pressed.emit()
+	assert_eq(SaveManager.load_world_round_played("forest"), 0)
+	assert_eq(SaveManager.load_progress("forest:easy"), 6)
+	assert_false(menu.get_world_new_round_button().visible)
+	assert_eq(GameRegistry.last_world_request, "", "it doesn't start playing")

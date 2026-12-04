@@ -72,6 +72,7 @@ func test_world_audio_balloon_pop_plays_the_sky_pop() -> void:
 
 func test_world_audio_star_screen_plays_complete() -> void:
 	SaveFixture.start_at("forest", 9)
+	SaveManager.save_world_round_played("forest", 9)
 	var world: WorldBase = _make_world(FOREST)
 	watch_signals(AudioManager)
 	world._advance()

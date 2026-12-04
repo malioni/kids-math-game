@@ -35,6 +35,11 @@ func _get_character() -> AnimatedSprite2D:
 	return ($DriveMechanic as DriveMechanic).get_car()
 
 
+## No hearts: the drive is a play area where a program is fixed over several runs.
+func _uses_hearts() -> bool:
+	return false
+
+
 func _setup_level(level: Dictionary) -> void:
 	_mechanic.setup(DrivePuzzleGenerator.generate(level, _rng), str(level["mode"]))
 

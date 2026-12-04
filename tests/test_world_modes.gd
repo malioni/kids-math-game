@@ -67,7 +67,7 @@ func _shuffle_key(world_id: String) -> String:
 	return SaveManager.progress_key(world_id, GameRegistry.get_difficulty(), true)
 
 
-func test_world_modes_easy_starts_at_level_1_and_completes_after_level_10() -> void:
+func test_world_modes_easy_starts_at_level_1_and_completes_after_10_wins() -> void:
 	var world: Node2D = _make_world()
 	watch_signals(world)
 	for i in 10:
@@ -77,32 +77,34 @@ func test_world_modes_easy_starts_at_level_1_and_completes_after_level_10() -> v
 	assert_true(_hud(world).is_world_complete_shown())
 
 
-func test_world_modes_easy_restart_goes_to_level_1() -> void:
+func test_world_modes_easy_restart_starts_new_round_at_current_level() -> void:
 	SaveManager.set_progress("forest:easy", 10)
+	SaveManager.save_world_round_played("forest", 9)
 	var world: Node2D = _make_world()
 	await _win(world)
 	_hud(world).restart_requested.emit()
-	assert_eq(world._current_index, 0)
-	assert_eq(SaveManager.load_progress("forest:easy"), 1)
+	assert_eq(world._current_index, 9)
+	assert_eq(SaveManager.load_progress("forest:easy"), 10)
+	assert_eq(SaveManager.load_world_round_played("forest"), 0)
 
 
 func test_world_modes_hard_starts_at_level_11() -> void:
 	GameRegistry.set_difficulty("hard")
 	var world: Node2D = _make_world()
 	assert_eq(world._current_index, 10)
-	assert_eq(_hud(world).get_node("Root/LevelBadge/Row/LevelLabel").text, "11")
 
 
-func test_world_modes_hard_completes_after_level_20_and_restart_goes_to_11() -> void:
+func test_world_modes_hard_round_end_at_level_20_and_restart_stays_at_20() -> void:
 	GameRegistry.set_difficulty("hard")
 	SaveManager.set_progress("forest:hard", 20)
+	SaveManager.save_world_round_played("forest", 9)
 	var world: Node2D = _make_world()
 	watch_signals(world)
 	await _win(world)
 	assert_signal_emitted(world, "world_complete")
-	assert_eq(SaveManager.load_progress("forest:hard"), 11)
+	assert_eq(SaveManager.load_progress("forest:hard"), 20)
 	_hud(world).restart_requested.emit()
-	assert_eq(world._current_index, 10)
+	assert_eq(world._current_index, 19)
 
 
 func test_world_modes_progress_is_saved_per_difficulty() -> void:
@@ -202,17 +204,17 @@ func _badge_text(world: Node2D) -> String:
 	return row.get_node("LevelLabel").text + row.get_node("CountLabel").text
 
 
-func test_world_modes_easy_badge_counts_to_10() -> void:
+func test_world_modes_easy_badge_counts_round_to_10() -> void:
 	var world: Node2D = _make_world()
 	assert_eq(_badge_text(world), "1/10")
 	await _win(world)
 	assert_eq(_badge_text(world), "2/10")
 
 
-func test_world_modes_hard_badge_counts_11_to_20() -> void:
+func test_world_modes_hard_badge_counts_round_to_10() -> void:
 	GameRegistry.set_difficulty("hard")
 	var world: Node2D = _make_world()
-	assert_eq(_badge_text(world), "11/20")
+	assert_eq(_badge_text(world), "1/10")
 
 
 func test_world_modes_shuffle_badge_counts_to_10_with_six_worlds() -> void:
@@ -236,10 +238,10 @@ func test_world_modes_level_change_with_transition_loads_after_cover() -> void:
 	var world: Node2D = _make_world()
 	Transition.half_duration = 0.05
 	Transition.enabled = true
-	_hud(world).restart_requested.emit()
+	_hud(world).next_difficulty_requested.emit()
 	assert_eq(world._current_index, 4, "the old level stays until the screen is covered")
 	await wait_for_signal(Transition.finished, 2.0)
-	assert_eq(world._current_index, 0)
+	assert_eq(world._current_index, 10)
 
 
 func test_world_modes_first_level_loads_without_transition() -> void:
@@ -286,6 +288,7 @@ func test_world_modes_replay_during_win_cancels_advance() -> void:
 
 func test_world_modes_next_difficulty_switches_to_hard_and_loads_level_11() -> void:
 	SaveManager.set_progress("forest:easy", 10)
+	SaveManager.save_world_round_played("forest", 9)
 	var world: Node2D = _make_world()
 	await _win(world)
 	assert_true(_hud(world).is_world_complete_shown())
@@ -298,11 +301,12 @@ func test_world_modes_next_difficulty_switches_to_hard_and_loads_level_11() -> v
 func test_world_modes_next_difficulty_saves_hard_progress_at_level_11() -> void:
 	SaveManager.set_progress("forest:hard", 17)
 	SaveManager.set_progress("forest:easy", 10)
+	SaveManager.save_world_round_played("forest", 9)
 	var world: Node2D = _make_world()
 	await _win(world)
 	_hud(world).next_difficulty_requested.emit()
 	assert_eq(SaveManager.load_progress("forest:hard"), 11)
-	assert_eq(SaveManager.load_progress("forest:easy"), 1, "easy restarts next time")
+	assert_eq(SaveManager.load_progress("forest:easy"), 10, "easy keeps its level")
 
 
 func test_going_home_as_a_shuffle_win_finishes_stays_on_the_menu() -> void:

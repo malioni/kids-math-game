@@ -234,3 +234,23 @@ func test_save_manager_shuffle_off_drops_non_string_entries() -> void:
 	assert_eq(SaveManager.load_shuffle_off(), ["memory", "drive"] as Array[String])
 	_write_meta("shuffle_off", "memory")
 	assert_eq(SaveManager.load_shuffle_off(), [] as Array[String])
+
+
+func test_save_manager_world_round_played_defaults_to_zero() -> void:
+	assert_eq(SaveManager.load_world_round_played("forest"), 0)
+
+
+func test_save_manager_world_round_played_round_trips_per_world() -> void:
+	SaveManager.save_world_round_played("forest", 4)
+	SaveManager.save_world_round_played("sky", 7)
+	SaveManager.reload()
+	assert_eq(SaveManager.load_world_round_played("forest"), 4)
+	assert_eq(SaveManager.load_world_round_played("sky"), 7)
+	assert_eq(SaveManager.load_world_round_played("market"), 0)
+
+
+func test_save_manager_world_round_played_invalid_value_reads_zero() -> void:
+	SaveManager.save_world_round_played("forest", -3)
+	assert_eq(SaveManager.load_world_round_played("forest"), 0)
+	SaveManager._write("rounds", "sky", "four")
+	assert_eq(SaveManager.load_world_round_played("sky"), 0)

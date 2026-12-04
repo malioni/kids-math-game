@@ -33,6 +33,7 @@ func _make_world() -> Node2D:
 	world.puzzle_seed = _SEED
 	world.walk_speed = 50000.0
 	world.get_node("AnimationPlayer").speed_scale = _ANIM_SPEED
+	world.get_node("LevelHud").heart_break_duration = 0.01
 	return world
 
 
@@ -189,8 +190,9 @@ func test_forest_bridge_retry_keeps_same_puzzle() -> void:
 	assert_eq(_pile_lengths(_mechanic), lengths)
 
 
-func test_forest_bridge_world_complete_emitted_after_last_level_animation() -> void:
+func test_forest_bridge_world_complete_emitted_after_last_win_animation() -> void:
 	SaveManager.save_progress(_KEY, _EASY_LEVELS)
+	SaveManager.save_world_round_played("forest", 9)
 	var world: Node2D = add_child_autofree(_make_world())
 	var mechanic: Node2D = world.get_node("BridgeLayer/PlacementMechanic")
 	watch_signals(world)
@@ -221,12 +223,13 @@ func test_forest_bridge_correct_saves_next_level() -> void:
 	assert_eq(SaveManager.load_progress(_KEY), 2)
 
 
-func test_forest_bridge_last_level_correct_resets_progress() -> void:
+func test_forest_bridge_round_end_at_last_level_keeps_last_level() -> void:
 	SaveManager.save_progress(_KEY, _EASY_LEVELS)
+	SaveManager.save_world_round_played("forest", 9)
 	var world: Node2D = add_child_autofree(_make_world())
 	_fill_and_confirm(world.get_node("BridgeLayer/PlacementMechanic"))
 	await wait_seconds(_SETTLE)
-	assert_eq(SaveManager.load_progress(_KEY), 1)
+	assert_eq(SaveManager.load_progress(_KEY), _EASY_LEVELS)
 
 
 func test_forest_bridge_incorrect_fox_falls_where_planks_end() -> void:
@@ -299,14 +302,16 @@ func test_forest_bridge_replay_mid_fall_hides_retry() -> void:
 	assert_eq(_world.get_node("Character").position, Vector2(150, 340))
 
 
-func test_forest_bridge_last_level_shows_restart_which_goes_to_level_1() -> void:
+func test_forest_bridge_round_end_shows_restart_which_starts_new_round_at_same_level() -> void:
 	SaveManager.save_progress(_KEY, _EASY_LEVELS)
+	SaveManager.save_world_round_played("forest", 9)
 	var world: Node2D = add_child_autofree(_make_world())
 	var hud: LevelHud = world.get_node("LevelHud")
 	_fill_and_confirm(world.get_node("BridgeLayer/PlacementMechanic"))
 	await wait_seconds(_SETTLE)
 	assert_true(hud.is_world_complete_shown())
 	hud.get_node("Root/Complete/Choices/RestartButton").pressed.emit()
-	assert_eq(_level_index(world), 0)
+	await wait_seconds(_SETTLE)
+	assert_eq(_level_index(world), _EASY_LEVELS - 1)
 	assert_false(hud.is_world_complete_shown())
-	assert_eq(SaveManager.load_progress(_KEY), 1)
+	assert_eq(SaveManager.load_world_round_played("forest"), 0)

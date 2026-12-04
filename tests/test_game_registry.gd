@@ -235,3 +235,38 @@ func test_game_registry_next_shuffle_world_only_picks_switched_on_worlds() -> vo
 func test_game_registry_next_shuffle_world_never_returns_previous() -> void:
 	for run in 30:
 		assert_ne(GameRegistry.next_shuffle_world("market"), "market")
+
+
+func test_game_registry_world_round_position_counts_from_one() -> void:
+	assert_eq(GameRegistry.world_round_position("forest"), Vector2i(1, 10))
+	SaveManager.save_world_round_played("forest", 4)
+	assert_eq(GameRegistry.world_round_position("forest"), Vector2i(5, 10))
+	SaveManager.save_world_round_played("forest", 10)
+	assert_eq(GameRegistry.world_round_position("forest"), Vector2i(10, 10))
+
+
+func test_game_registry_world_round_finished_after_ten() -> void:
+	SaveManager.save_world_round_played("forest", 9)
+	assert_false(GameRegistry.is_world_round_finished("forest"))
+	SaveManager.save_world_round_played("forest", 10)
+	assert_true(GameRegistry.is_world_round_finished("forest"))
+
+
+func test_game_registry_start_new_world_round_resets_only_that_world() -> void:
+	SaveManager.save_world_round_played("forest", 6)
+	SaveManager.save_world_round_played("sky", 3)
+	SaveManager.set_progress("forest:easy", 7)
+	GameRegistry.start_new_world_round("forest")
+	assert_eq(SaveManager.load_world_round_played("forest"), 0)
+	assert_eq(SaveManager.load_world_round_played("sky"), 3)
+	assert_eq(SaveManager.load_progress("forest:easy"), 7)
+
+
+func test_game_registry_world_round_unfinished_only_between_zero_and_ten() -> void:
+	assert_false(GameRegistry.is_world_round_unfinished("forest"))
+	SaveManager.save_world_round_played("forest", 1)
+	assert_true(GameRegistry.is_world_round_unfinished("forest"))
+	SaveManager.save_world_round_played("forest", 9)
+	assert_true(GameRegistry.is_world_round_unfinished("forest"))
+	SaveManager.save_world_round_played("forest", 10)
+	assert_false(GameRegistry.is_world_round_unfinished("forest"))

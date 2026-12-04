@@ -3,14 +3,15 @@ extends CanvasLayer
 
 ## Level badge, pause panel and world-complete screen shared by every world.
 ##
-## The badge in the top-left shows the world and the current level number (with a shuffle icon in
-## shuffle mode); tapping it opens a pause panel with home, replay this level, background sound and
-## effects toggles, and close. Choosing a world, level or difficulty happens on the main menu only.
+## The badge in the top-left shows the world and the place in the current round (with a shuffle
+## icon in shuffle mode); tapping it opens a pause panel with home, replay this level, background
+## sound and effects toggles, and close. Beside the badge, show_hearts() shows the tries left at the
+## level. Choosing a world, level or difficulty happens on the main menu only.
 ## The sound toggles talk to AudioManager directly since they don't affect the world; every tap in
 ## the HUD plays AudioManager's tap sound.
-## After the last level, show_world_complete() offers a restart, home and, when there is a harder
-## difficulty (and not in shuffle), the same world at that difficulty. The HUD only emits signals;
-## the world decides what they mean.
+## After a round, show_world_complete() offers a restart, home and, when the world asks for it and
+## there is a harder difficulty (and not in shuffle), the same world at that difficulty. The HUD
+## only emits signals; the world decides what they mean.
 
 ## Emitted when the player taps replay in the pause panel.
 signal replay_requested
@@ -25,12 +26,18 @@ const _MUSIC_ON := preload("res://assets/sprites/ui/icon_music_on.svg")
 const _MUSIC_OFF := preload("res://assets/sprites/ui/icon_music_off.svg")
 const _EFFECTS_ON := preload("res://assets/sprites/ui/icon_effects_on.svg")
 const _EFFECTS_OFF := preload("res://assets/sprites/ui/icon_effects_off.svg")
+const _HEART_FULL := preload("res://assets/sprites/ui/heart_full.svg")
+const _HEART_EMPTY := preload("res://assets/sprites/ui/heart_empty.svg")
 
 const _CREAM := Color(1.0, 0.96, 0.86)
 const _CURRENT := Color(1.0, 0.72, 0.3)
 const _BORDER := Color(0.45, 0.3, 0.18)
 
-var _level_index: int = 0
+## Seconds a heart takes to break in lose_heart().
+@export var heart_break_duration: float = 0.35
+
+var _world_id: String = ""
+var _heart_tween: Tween
 
 @onready var _badge: Button = $Root/LevelBadge
 @onready var _badge_icon: TextureRect = $Root/LevelBadge/Row/WorldIcon
@@ -49,6 +56,7 @@ var _level_index: int = 0
 @onready var _next_difficulty_button: TextureButton = $Root/Complete/Choices/NextDifficultyButton
 @onready var _next_difficulty_label: Label = _next_difficulty_button.get_node("FirstLabel")
 @onready var _complete_home: BaseButton = $Root/Complete/Choices/HomeButton
+@onready var _hearts: HBoxContainer = $Root/Hearts
 
 
 func _ready() -> void:
@@ -79,11 +87,10 @@ func _ready() -> void:
 	_complete.visible = false
 
 
-## Shows the given level (0-based) of the world on the badge and closes any open overlay. The badge
-## counts to the end of the difficulty (e.g. 4/10 on easy, 14/20 on hard), or in shuffle mode shows
-## the place in the shuffle round (e.g. 7/10).
-func show_level(world_id: String, index: int) -> void:
-	_level_index = index
+## Shows the world on the badge with the place in its round (e.g. 4/10), or in shuffle mode the
+## place in the shuffle round, and closes any open overlay. The level itself isn't shown.
+func show_level(world_id: String, _index: int) -> void:
+	_world_id = world_id
 	_update_badge_numbers()
 	_badge_icon.texture = _world_icon(world_id)
 	_shuffle_icon.visible = GameRegistry.is_shuffle()
@@ -108,14 +115,58 @@ func is_pause_open() -> bool:
 	return _pause.visible
 
 
-## Shows the world-complete screen: restart (from the difficulty's first level, or a new shuffle
-## round in shuffle mode), home, and outside shuffle the next difficulty if there is one.
-func show_world_complete() -> void:
+## Shows hearts: the first remaining of them full, the rest empty.
+func show_hearts(remaining: int) -> void:
+	if _heart_tween != null:
+		_heart_tween.kill()
+	var hearts: Array[TextureRect] = get_hearts()
+	for i in hearts.size():
+		hearts[i].texture = _HEART_FULL if i < remaining else _HEART_EMPTY
+		hearts[i].scale = Vector2.ONE
+	_hearts.visible = true
+
+
+## Hides the hearts, for worlds and modes that don't use them.
+func hide_hearts() -> void:
+	if _heart_tween != null:
+		_heart_tween.kill()
+	_hearts.visible = false
+
+
+## Breaks the heart at the given 0-based place (the one just lost, so remaining hearts stay full)
+## and returns after heart_break_duration.
+func lose_heart(remaining: int) -> void:
+	if _heart_tween != null:
+		_heart_tween.kill()
+	var heart: TextureRect = get_hearts()[remaining]
+	heart.pivot_offset = heart.size / 2.0
+	_heart_tween = create_tween()
+	_heart_tween.tween_property(heart, "scale", Vector2(1.25, 1.25), heart_break_duration * 0.4)
+	_heart_tween.tween_callback(func() -> void: heart.texture = _HEART_EMPTY)
+	_heart_tween.tween_property(heart, "scale", Vector2.ONE, heart_break_duration * 0.6)
+	# A timer, not the tween's finished: a level change kills the tween, which would never finish.
+	await get_tree().create_timer(heart_break_duration).timeout
+
+
+## Returns the heart icons in order.
+func get_hearts() -> Array[TextureRect]:
+	var hearts: Array[TextureRect] = []
+	hearts.assign(_hearts.get_children())
+	return hearts
+
+
+## Returns true while the hearts are shown.
+func are_hearts_shown() -> bool:
+	return _hearts.visible
+
+
+## Shows the world-complete screen: restart (a new round), home and, when offer_next_difficulty is
+## true outside shuffle, the next difficulty if there is one.
+func show_world_complete(offer_next_difficulty: bool = false) -> void:
 	var shuffle: bool = GameRegistry.is_shuffle()
-	_restart_label.text = str(GameRegistry.get_level_range().x + 1)
-	_restart_label.visible = not shuffle
+	_restart_label.visible = false
 	var next: String = GameRegistry.next_difficulty()
-	_next_difficulty_button.visible = next != "" and not shuffle
+	_next_difficulty_button.visible = offer_next_difficulty and next != "" and not shuffle
 	if _next_difficulty_button.visible:
 		_next_difficulty_button.texture_normal = load("res://assets/sprites/ui/icon_%s.svg" % next)
 		_next_difficulty_label.text = str(LevelLoader.get_difficulty_range(next).x + 1)
@@ -225,10 +276,10 @@ func _style_button(button: Button, fill: Color) -> void:
 
 
 func _update_badge_numbers() -> void:
-	if GameRegistry.is_shuffle():
-		var position: Vector2i = GameRegistry.shuffle_position()
-		_badge_level.text = str(position.x)
-		_badge_count.text = "/%d" % position.y
-		return
-	_badge_level.text = str(_level_index + 1)
-	_badge_count.text = "/%d" % (GameRegistry.get_level_range().y + 1)
+	var position: Vector2i = (
+		GameRegistry.shuffle_position()
+		if GameRegistry.is_shuffle()
+		else GameRegistry.world_round_position(_world_id)
+	)
+	_badge_level.text = str(position.x)
+	_badge_count.text = "/%d" % position.y

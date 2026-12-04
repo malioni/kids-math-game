@@ -33,14 +33,18 @@ func _badge_text() -> String:
 	)
 
 
-func test_level_hud_badge_on_easy_counts_to_10() -> void:
-	assert_eq(_badge_text(), "5/10")
+func test_level_hud_badge_shows_place_in_world_round_not_level() -> void:
+	assert_eq(_badge_text(), "1/10")
+	SaveManager.save_world_round_played("forest", 3)
+	hud.show_level("forest", 4)
+	assert_eq(_badge_text(), "4/10")
 
 
-func test_level_hud_badge_on_hard_shows_real_number_out_of_20() -> void:
+func test_level_hud_badge_on_hard_shows_place_in_round() -> void:
 	GameRegistry.set_difficulty("hard")
+	SaveManager.save_world_round_played("forest", 6)
 	hud.show_level("forest", 13)
-	assert_eq(_badge_text(), "14/20")
+	assert_eq(_badge_text(), "7/10")
 
 
 func test_level_hud_badge_in_shuffle_shows_place_in_round() -> void:
@@ -131,14 +135,10 @@ func test_level_hud_world_complete_shows_restart() -> void:
 	assert_false(hud.is_world_complete_shown())
 
 
-func test_level_hud_world_complete_restart_label_shows_first_level_of_difficulty() -> void:
+func test_level_hud_world_complete_hides_restart_label() -> void:
 	var label: Label = hud.get_node("Root/Complete/Choices/RestartButton/OneLabel")
-	hud.show_world_complete()
-	assert_eq(label.text, "1")
-	GameRegistry.set_difficulty("hard")
-	hud.show_world_complete()
-	assert_eq(label.text, "11")
-	assert_true(label.visible)
+	hud.show_world_complete(true)
+	assert_false(label.visible)
 
 
 func test_level_hud_world_complete_in_shuffle_hides_restart_label() -> void:
@@ -147,8 +147,8 @@ func test_level_hud_world_complete_in_shuffle_hides_restart_label() -> void:
 	assert_false(hud.get_node("Root/Complete/Choices/RestartButton/OneLabel").visible)
 
 
-func test_level_hud_world_complete_on_easy_shows_next_difficulty_button() -> void:
-	hud.show_world_complete()
+func test_level_hud_world_complete_on_easy_shows_next_difficulty_button_when_offered() -> void:
+	hud.show_world_complete(true)
 	var button: TextureButton = hud.get_next_difficulty_button()
 	assert_true(button.visible)
 	assert_eq(button.texture_normal.resource_path, "res://assets/sprites/ui/icon_hard.svg")
@@ -156,18 +156,18 @@ func test_level_hud_world_complete_on_easy_shows_next_difficulty_button() -> voi
 
 func test_level_hud_world_complete_on_hard_hides_next_difficulty_button() -> void:
 	GameRegistry.set_difficulty("hard")
-	hud.show_world_complete()
+	hud.show_world_complete(true)
 	assert_false(hud.get_next_difficulty_button().visible)
 
 
 func test_level_hud_world_complete_in_shuffle_hides_next_difficulty_button() -> void:
 	GameRegistry.set_shuffle(true)
-	hud.show_world_complete()
+	hud.show_world_complete(true)
 	assert_false(hud.get_next_difficulty_button().visible)
 
 
 func test_level_hud_next_difficulty_button_emits_next_difficulty_requested() -> void:
-	hud.show_world_complete()
+	hud.show_world_complete(true)
 	watch_signals(hud)
 	hud.get_next_difficulty_button().pressed.emit()
 	assert_signal_emitted(hud, "next_difficulty_requested")
@@ -175,7 +175,7 @@ func test_level_hud_next_difficulty_button_emits_next_difficulty_requested() -> 
 
 
 func test_level_hud_next_difficulty_label_shows_next_difficultys_first_level() -> void:
-	hud.show_world_complete()
+	hud.show_world_complete(true)
 	var label: Label = hud.get_next_difficulty_button().get_node("FirstLabel")
 	assert_eq(label.text, str(LevelLoader.get_difficulty_range("hard").x + 1))
 
@@ -263,3 +263,44 @@ func test_level_hud_sound_buttons_show_saved_settings_when_opened() -> void:
 	assert_eq(
 		hud.get_sound_buttons()[0].icon.resource_path, "res://assets/sprites/ui/icon_music_off.svg"
 	)
+
+
+func _full_hearts() -> int:
+	var full: int = 0
+	for heart in hud.get_hearts():
+		if heart.texture.resource_path.ends_with("heart_full.svg"):
+			full += 1
+	return full
+
+
+func test_level_hud_show_hearts_shows_full_then_empty() -> void:
+	hud.show_hearts(1)
+	assert_true(hud.are_hearts_shown())
+	var hearts: Array[TextureRect] = hud.get_hearts()
+	assert_true(hearts[0].texture.resource_path.ends_with("heart_full.svg"))
+	assert_true(hearts[1].texture.resource_path.ends_with("heart_empty.svg"))
+	hud.show_hearts(2)
+	assert_eq(_full_hearts(), 2)
+
+
+func test_level_hud_hide_hearts_hides_row() -> void:
+	hud.show_hearts(2)
+	hud.hide_hearts()
+	assert_false(hud.are_hearts_shown())
+
+
+func test_level_hud_lose_heart_empties_that_heart() -> void:
+	hud.heart_break_duration = 0.05
+	hud.show_hearts(2)
+	await hud.lose_heart(1)
+	await wait_process_frames(2)
+	var hearts: Array[TextureRect] = hud.get_hearts()
+	assert_true(hearts[0].texture.resource_path.ends_with("heart_full.svg"))
+	assert_true(hearts[1].texture.resource_path.ends_with("heart_empty.svg"))
+
+
+func test_level_hud_world_complete_hides_next_difficulty_unless_offered() -> void:
+	hud.show_world_complete(false)
+	assert_false(hud.get_next_difficulty_button().visible)
+	hud.show_world_complete(true)
+	assert_true(hud.get_next_difficulty_button().visible)

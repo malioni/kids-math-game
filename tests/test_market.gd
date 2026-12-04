@@ -33,6 +33,7 @@ func _make_world() -> Node2D:
 	world.throw_duration = 0.05
 	world.splat_duration = 0.05
 	world.puzzle_seed = _SEED
+	world.get_node("LevelHud").heart_break_duration = 0.01
 	return world
 
 

@@ -8,6 +8,7 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/ui/icon_hard.svg" id="7_hard"]
 [ext_resource type="Texture2D" path="res://assets/sprites/ui/icon_home.svg" id="10_home"]
 [ext_resource type="Texture2D" path="res://assets/sprites/ui/icon_replay.svg" id="11_replay"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/heart_full.svg" id="12_heart_full"]
 [ext_resource type="Texture2D" path="res://assets/sprites/ui/icon_music_on.svg" id="30_music_on"]
 [ext_resource type="Texture2D" path="res://assets/sprites/ui/icon_effects_on.svg" id="31_effects_on"]
 
@@ -120,6 +121,37 @@ offset_right = 220.0
 offset_bottom = 34.0
 mouse_filter = 2
 texture = ExtResource("5_shuffle")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Hearts" type="HBoxContainer" parent="Root"]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -404.0
+offset_top = -335.0
+offset_right = -284.0
+offset_bottom = -279.0
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Heart1" type="TextureRect" parent="Root/Hearts"]
+custom_minimum_size = Vector2(56, 56)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("12_heart_full")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Heart2" type="TextureRect" parent="Root/Hearts"]
+custom_minimum_size = Vector2(56, 56)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("12_heart_full")
 expand_mode = 1
 stretch_mode = 5
 
